@@ -1,2 +1,2 @@
 # Markov
-A MIDI processor plug-in with IGraphics GUI. Only AudioUnits really have a notion of a MIDI effect type
+Arpeggiator, chordifier and progression generator: A MIDI processor plug-in with IGraphics GUI.
