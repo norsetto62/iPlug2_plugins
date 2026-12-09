@@ -1,0 +1,2 @@
+#pragma code_page(65001)
+2 /* CREATEPROCESS_MANIFEST_RESOURCE_ID */ 24 /* RT_MANIFEST */ "C:/iPlug2/Projects/Markov/out/build/x64-debug/CMakeFiles/Markov-vst3.dir/embed.manifest"

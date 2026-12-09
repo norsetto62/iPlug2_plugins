@@ -1,0 +1,329 @@
+{
+	"configurations" : 
+	[
+		{
+			"abstractTargets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "Git::Git::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Git__Git-Debug-b3eac9f024cadd2e2f9b.json",
+					"name" : "Git::Git",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "WIL::@153a063faef1b9aa3039",
+					"jsonFile" : "target-WIL-Debug-c566f51fb3bf2184d868.json",
+					"name" : "WIL",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "_Markov-base::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-_Markov-base-Debug-cadc8d88cb5843793855.json",
+					"name" : "_Markov-base",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::AAX::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__AAX-Debug-3842d6a867d611661af6.json",
+					"name" : "iPlug2::AAX",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::APP::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__APP-Debug-e3c67c411f7b96616c19.json",
+					"name" : "iPlug2::APP",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::CLAP::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__CLAP-Debug-c3ba9feb30e18436bbb6.json",
+					"name" : "iPlug2::CLAP",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::Extras::FlexBox::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__Extras__FlexBox-Debug-04ea51ce0865932df471.json",
+					"name" : "iPlug2::Extras::FlexBox",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::Extras::HIIR::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__Extras__HIIR-Debug-8dec69a4e3ded6df9c52.json",
+					"name" : "iPlug2::Extras::HIIR",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::Extras::IWebViewControl::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__Extras__IWebViewControl-Debug-beeae18777888a4d8759.json",
+					"name" : "iPlug2::Extras::IWebViewControl",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::Extras::OSC::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__Extras__OSC-Debug-23719c9184157ae7a874.json",
+					"name" : "iPlug2::Extras::OSC",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::Extras::Synth::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__Extras__Synth-Debug-bff6fca0d78ae87f5b14.json",
+					"name" : "iPlug2::Extras::Synth",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics-Debug-a8ad0b59683b6f702cbf.json",
+					"name" : "iPlug2::IGraphics",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::GL2::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__GL2-Debug-7bbbe87a1439a9075d5b.json",
+					"name" : "iPlug2::IGraphics::GL2",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::GL3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__GL3-Debug-a32e67ef429c4576209d.json",
+					"name" : "iPlug2::IGraphics::GL3",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::NanoVG::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__NanoVG-Debug-a3c8c1f622781e005c6f.json",
+					"name" : "iPlug2::IGraphics::NanoVG",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::NanoVG::GL3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__NanoVG__GL3-Debug-d3a72fc1d7093c8f284e.json",
+					"name" : "iPlug2::IGraphics::NanoVG::GL3",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::Skia::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__Skia-Debug-5d1f1fc08a199781bc81.json",
+					"name" : "iPlug2::IGraphics::Skia",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::Skia::CPU::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__Skia__CPU-Debug-e439f01c12526b128087.json",
+					"name" : "iPlug2::IGraphics::Skia::CPU",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IGraphics::Skia::GL3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IGraphics__Skia__GL3-Debug-d9e6afb3d607f5520f45.json",
+					"name" : "iPlug2::IGraphics::Skia::GL3",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::IPlug::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__IPlug-Debug-fabe85995e7479f5c9c5.json",
+					"name" : "iPlug2::IPlug",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::VST2::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__VST2-Debug-11ce6cd0f7ec340ac7df.json",
+					"name" : "iPlug2::VST2",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::VST3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__VST3-Debug-973b4c4c2e799cde8c3e.json",
+					"name" : "iPlug2::VST3",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2::iPlug2::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2__iPlug2-Debug-be381c58dda9e1ae6312.json",
+					"name" : "iPlug2::iPlug2",
+					"projectIndex" : 0
+				}
+			],
+			"directories" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17,
+						18,
+						19,
+						20,
+						21,
+						22
+					],
+					"build" : ".",
+					"childIndexes" : 
+					[
+						1
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-Debug-f040eec181a89de70dbe.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.14"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2
+					]
+				},
+				{
+					"abstractTargetIndexes" : 
+					[
+						1
+					],
+					"build" : "_deps/wil-build",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-_deps.wil-build-Debug-87c7c365099b6de92bb8.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.15"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 1,
+					"source" : "out/build/x64-debug/_deps/wil-src"
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17,
+						18,
+						19,
+						20,
+						21,
+						22
+					],
+					"childIndexes" : 
+					[
+						1
+					],
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "Markov",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2
+					]
+				},
+				{
+					"abstractTargetIndexes" : 
+					[
+						1
+					],
+					"directoryIndexes" : 
+					[
+						1
+					],
+					"name" : "WIL",
+					"parentIndex" : 0
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "Markov-app::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Markov-app-Debug-74728eece07ac374b944.json",
+					"name" : "Markov-app",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Markov-vst3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Markov-vst3-Debug-af319f70c9fd3cbd2763.json",
+					"name" : "Markov-vst3",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iPlug2_Extras_FlexBox_obj::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iPlug2_Extras_FlexBox_obj-Debug-8f9eb6f1ff40cf12d08a.json",
+					"name" : "iPlug2_Extras_FlexBox_obj",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "C:/iPlug2/Projects/Markov/out/build/x64-debug",
+		"source" : "C:/iPlug2/Projects/Markov"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	}
+}

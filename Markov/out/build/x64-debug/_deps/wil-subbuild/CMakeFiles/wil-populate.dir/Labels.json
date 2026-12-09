@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/CMakeFiles/wil-populate"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/CMakeFiles/wil-populate.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/CMakeFiles/wil-populate-complete.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-build.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-configure.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-download.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-install.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-mkdir.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-patch.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-test.rule"
+		},
+		{
+			"file" : "C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-subbuild/wil-populate-prefix/src/wil-populate-stamp/wil-populate-update.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"wil-populate"
+		],
+		"name" : "wil-populate"
+	}
+}

@@ -1,0 +1,13 @@
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/iPlug2_Extras_FlexBox_obj.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/Markov-app.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/Markov-vst3.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/edit_cache.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/rebuild_cache.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/list_install_components.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/install.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/CMakeFiles/install/local.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/_deps/wil-build/CMakeFiles/edit_cache.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/_deps/wil-build/CMakeFiles/rebuild_cache.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/_deps/wil-build/CMakeFiles/list_install_components.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/_deps/wil-build/CMakeFiles/install.dir
+C:/iPlug2/Projects/Markov/out/build/x64-release/_deps/wil-build/CMakeFiles/install/local.dir

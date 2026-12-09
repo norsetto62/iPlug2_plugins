@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/iPlug2/Projects/Markov/out/build/x64-debug/cmake_install.cmake",
+		"C:/iPlug2/Projects/Markov/out/build/x64-debug/_deps/wil-build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

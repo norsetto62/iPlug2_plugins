@@ -1,0 +1,145 @@
+{
+	"abstract" : true,
+	"backtrace" : 5,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"include",
+			"find_package",
+			"target_link_libraries"
+		],
+		"files" : 
+		[
+			"C:/iPlug2/Scripts/cmake/APP.cmake",
+			"C:/iPlug2/Scripts/cmake/FindiPlug2.cmake",
+			"CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 2
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 9,
+				"parent" : 0
+			},
+			{
+				"file" : 1,
+				"parent" : 1
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 29,
+				"parent" : 2
+			},
+			{
+				"file" : 0,
+				"parent" : 3
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 14,
+				"parent" : 4
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 59,
+				"parent" : 4
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 177,
+				"parent" : 4
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	},
+	"id" : "iPlug2::APP::@6890427a1f51a3e7e1df",
+	"imported" : true,
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 7,
+			"id" : "iPlug2::IPlug::@6890427a1f51a3e7e1df"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 6,
+			"fragment" : "dsound.lib"
+		},
+		{
+			"backtrace" : 6,
+			"fragment" : "winmm.lib"
+		},
+		{
+			"backtrace" : 7,
+			"id" : "iPlug2::IPlug::@6890427a1f51a3e7e1df"
+		}
+	],
+	"interfaceSources" : 
+	[
+		{
+			"path" : "C:/iPlug2/IPlug/APP/IPlugAPP.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/IPlug/APP/IPlugAPP_dialog.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/IPlug/APP/IPlugAPP_host.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/IPlug/APP/IPlugAPP_main.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/Dependencies/IPlug/RTAudio/RtAudio.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/Dependencies/IPlug/RTMidi/RtMidi.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/Dependencies/IPlug/RTAudio/include/asio.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/Dependencies/IPlug/RTAudio/include/asiodrivers.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/Dependencies/IPlug/RTAudio/include/asiolist.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"path" : "C:/iPlug2/Dependencies/IPlug/RTAudio/include/iasiothiscallresolver.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"local" : true,
+	"name" : "iPlug2::APP",
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	},
+	"sources" : [],
+	"type" : "INTERFACE_LIBRARY"
+}

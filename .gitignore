@@ -1,0 +1,14 @@
+build-*/
+*.vst3/
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.obj
+*.ipch
+*.suo
+*.user
+*.aps
+.vs/

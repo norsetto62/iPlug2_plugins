@@ -1,0 +1,59 @@
+{
+	"abstract" : true,
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library"
+		],
+		"files" : 
+		[
+			"out/build/x64-release/_deps/wil-src/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 44,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	},
+	"id" : "WIL::@153a063faef1b9aa3039",
+	"interfaceSources" : 
+	[
+		{
+			"path" : "out/build/x64-release/_deps/wil-src/natvis/wil.natvis",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"name" : "WIL",
+	"paths" : 
+	{
+		"build" : "_deps/wil-build",
+		"source" : "out/build/x64-release/_deps/wil-src"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"interfaceSourceIndexes" : 
+			[
+				0
+			],
+			"name" : "",
+			"sourceIndexes" : []
+		}
+	],
+	"sources" : [],
+	"type" : "INTERFACE_LIBRARY"
+}
