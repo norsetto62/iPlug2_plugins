@@ -47,7 +47,11 @@
     <ClCompile Include="..\..\..\IGraphics\IGraphicsEditorDelegate.cpp">
       <Filter>IGraphics</Filter>
     </ClCompile>
-  <ClCompile Include="..\..\..\IPlug\CLAP\IPlugCLAP.cpp"><Filter>IPlug\CLAP</Filter></ClCompile></ItemGroup>
+    <ClCompile Include="..\..\..\IPlug\CLAP\IPlugCLAP.cpp">
+      <Filter>IPlug\CLAP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\WDL\win32_utf8.c" />
+  </ItemGroup>
   <ItemGroup>
     <ClInclude Include="../config.h" />
     <ClInclude Include="..\Markov.h" />
@@ -180,7 +184,10 @@
     <ClInclude Include="..\..\..\IPlug\ISender.h">
       <Filter>IPlug</Filter>
     </ClInclude>
-  <ClInclude Include="..\..\..\IPlug\CLAP\IPlugCLAP.h"><Filter>IPlug\CLAP</Filter></ClInclude></ItemGroup>
+    <ClInclude Include="..\..\..\IPlug\CLAP\IPlugCLAP.h">
+      <Filter>IPlug\CLAP</Filter>
+    </ClInclude>
+  </ItemGroup>
   <ItemGroup>
     <Filter Include="resources">
       <UniqueIdentifier>{74cd52f2-b3b1-45bf-b24a-5e60e66b70de}</UniqueIdentifier>
@@ -206,7 +213,10 @@
     <Filter Include="config">
       <UniqueIdentifier>{0ce889c3-9b8a-47b9-a9b5-7592348bc27f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="IPlug\CLAP"><UniqueIdentifier>{27a624c0-311e-407a-8c90-bc2363878917}</UniqueIdentifier></Filter></ItemGroup>
+    <Filter Include="IPlug\CLAP">
+      <UniqueIdentifier>{27a624c0-311e-407a-8c90-bc2363878917}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="..\resources\main.rc">
       <Filter>resources</Filter>

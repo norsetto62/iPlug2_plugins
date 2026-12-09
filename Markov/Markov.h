@@ -2,11 +2,13 @@
 
 #include "Arpeggiator.h"
 #include "ChordEngine.h"
+#include "ProgressionEngine.h"
 #include "IPlug_include_in_plug_hdr.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 
 enum EArpParams
 {
@@ -35,6 +37,15 @@ enum EArpParams
   kSpread,
   kBassNote,
   kVoiceLeading,
+  // Progression proposals
+  kPropEnable,
+  kMood,
+  kCreativity,
+  kPropLength,
+  kPropChordSec,
+  kPropPause,
+  kSeed,
+  kReject,
   kNumArpParams
 };
 
@@ -80,6 +91,15 @@ private:
   void AcquireNote(int note, int velocity, int sampleOffset);
   void ReleaseNote(int note, int sampleOffset);
 
+  // Progression proposals (block 1: audition on an internal clock)
+  void CollectPhraseNote(int note, int sampleOffset);
+  void TickProposal(int nFrames);
+  void StartProposal(int sampleOffset);
+  void AdvanceProposal(int sampleOffset, double chordSamples);
+  void PlayProposalChord(const prog::ProgChord& chord, int sampleOffset);
+  void ReleaseProposalChord(int sampleOffset);
+  void StopProposal(int sampleOffset);
+
   bool mFlushPending = false;
 
   Arpeggiator mArp;
@@ -100,6 +120,22 @@ private:
   // Closed voicing of the last chord generated; persists after keys are released so the
   // next chord can lead from it. Cleared on reset (count = 0).
   ChordEngine::Chord mLeadChord{};
+
+  // Progression proposals
+  enum EPropState { kPropIdle = 0, kPropWaiting, kPropPlaying };
+  prog::Engine mProg;
+  prog::Proposal mProposal;
+  ChordEngine::Chord mPropChord{};     // notes currently sounding for the proposal
+  int mPropState = kPropIdle;
+  int mPropIndex = 0;
+  double mPropCountdown = 0.0;         // samples until the pause ends / the next chord
+  double mPropWaitTarget = 0.0;        // pause length in samples (restarts while keys are held)
+  std::array<int, 3> mPhrase{};        // last played degrees (up to 3)
+  int mPhraseCount = 0;
+  int mPhraseTonicNote = 60;           // MIDI note of the tonic, anchors the proposal's register
+  int64_t mClock = 0;                  // samples at the start of the block being handled
+  int64_t mLastNoteOnClock = -1;
+  bool mLastReject = false;
 
   // How many held input keys currently want each output note (C major and A minor share C and E)
   std::array<uint8_t, 128> mNoteRef{};

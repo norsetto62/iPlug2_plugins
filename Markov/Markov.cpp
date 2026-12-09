@@ -8,6 +8,14 @@
 using namespace iplug;
 using namespace igraphics;
 
+namespace
+{
+// Keys pressed this close together count as one chord gesture (only the first one enters the phrase)
+constexpr double kChordWindowSec = 0.04;
+// A longer gap between key presses starts a new phrase
+constexpr double kPhraseTimeoutSec = 4.0;
+}
+
 Markov::Markov(const InstanceInfo& info)
   : Plugin(info, MakeConfig(kNumArpParams, 1))
 {
@@ -60,6 +68,17 @@ Markov::Markov(const InstanceInfo& info)
   GetParam(kBassNote)->InitBool("Bass", false, "Bass");
   GetParam(kVoiceLeading)->InitBool("Voice Lead", false, "Lead");
 
+  GetParam(kPropEnable)->InitBool("Propose", false, "Propose");
+  GetParam(kMood)->InitEnum("Mood", 0, 10, "", 0, "",
+                            "Any", "Pop", "Folk/Indie", "Rock", "Jazz/Soul", "Ballad",
+                            "Cinematic", "Dramatic", "Melancholic", "Uplifting");
+  GetParam(kCreativity)->InitDouble("Creativity", 1.0, 0.2, 2.0, 0.05, "");
+  GetParam(kPropLength)->InitInt("Prop Length", 4, 3, 8, "chords");
+  GetParam(kPropChordSec)->InitDouble("Chord Dur", 1.5, 0.4, 4.0, 0.1, "s");
+  GetParam(kPropPause)->InitDouble("Pause", 1.0, 0.2, 3.0, 0.05, "s");
+  GetParam(kSeed)->InitInt("Seed", 1, 0, 9999, "");
+  GetParam(kReject)->InitBool("Reject", false, "Reject");
+
 #if PLUG_HAS_UI
   mMakeGraphicsFunc = [&]() { return MakeGraphics(*this, PLUG_WIDTH, PLUG_HEIGHT, PLUG_FPS); };
 
@@ -68,9 +87,9 @@ Markov::Markov(const InstanceInfo& info)
     pGraphics->AttachPanelBackground(COLOR_DARK_GRAY);
     pGraphics->LoadFont("Roboto-Regular", ROBOTO_FN);
 
-    // 5 rows x 5 columns. Needs PLUG_HEIGHT of roughly 580 (see config.h).
+    // 7 rows x 5 columns. Needs PLUG_HEIGHT of roughly 700 (see config.h). Temporary layout.
     const IRECT area = pGraphics->GetBounds().GetPadded(-16.f);
-    auto cell = [&](int row, int col, float pad) { return area.GetGridCell(row, col, 5, 5).GetPadded(pad); };
+    auto cell = [&](int row, int col, float pad) { return area.GetGridCell(row, col, 7, 5).GetPadded(pad); };
 
     // Row 0: timing
     pGraphics->AttachControl(new IVKnobControl(cell(0, 0, -8.f), kRateHz));
@@ -104,6 +123,18 @@ Markov::Markov(const InstanceInfo& info)
     pGraphics->AttachControl(new IVMenuButtonControl(cell(4, 1, -12.f), kSpread));
     pGraphics->AttachControl(new IVSwitchControl(cell(4, 2, -12.f), kBassNote));
     pGraphics->AttachControl(new IVSwitchControl(cell(4, 3, -12.f), kVoiceLeading));
+
+    // Row 5: progression proposals
+    pGraphics->AttachControl(new IVSwitchControl(cell(5, 0, -12.f), kPropEnable));
+    pGraphics->AttachControl(new IVMenuButtonControl(cell(5, 1, -12.f), kMood));
+    pGraphics->AttachControl(new IVKnobControl(cell(5, 2, -8.f), kCreativity));
+    pGraphics->AttachControl(new IVKnobControl(cell(5, 3, -8.f), kPropLength));
+    pGraphics->AttachControl(new IVKnobControl(cell(5, 4, -8.f), kPropChordSec));
+
+    // Row 6
+    pGraphics->AttachControl(new IVKnobControl(cell(6, 0, -8.f), kPropPause));
+    pGraphics->AttachControl(new IVKnobControl(cell(6, 1, -8.f), kSeed));
+    pGraphics->AttachControl(new IVSwitchControl(cell(6, 2, -12.f), kReject));
   };
 #endif
 }
@@ -114,6 +145,7 @@ void Markov::OnReset()
   // next ProcessMidiMsg or ProcessBlock, whichever comes first, so it always happens before any
   // new note is emitted.
   mFlushPending = true;
+  mLastReject = GetParam(kReject)->Bool(); // a restored switch position is not a reject request
 }
 
 void Markov::OnIdle()
@@ -190,6 +222,10 @@ void Markov::FlushIfPending()
   mKeyDown.fill(false);
   mKeysDown = 0;
   mLeadChord.count = 0;
+  mPropState = kPropIdle;
+  mPropChord.count = 0;
+  mPhraseCount = 0;
+  mLastNoteOnClock = -1;
   mArp.Clear();
   mSamplesUntilStep = 0.0;
   mRemainingGateSamples = 0.0;
@@ -335,6 +371,16 @@ void Markov::HandleKeyOn(int note, int velocity, int sampleOffset)
     mLearnLatched = true; // don't relearn until the UI has cleared the Learn parameter
   }
 
+  // Progression proposals: a new key ends any audition and feeds the phrase being collected
+  if (mPropState != kPropIdle)
+  {
+    StopProposal(sampleOffset);
+  }
+  if (mChordify && GetParam(kPropEnable)->Bool())
+  {
+    CollectPhraseNote(note, sampleOffset);
+  }
+
   // Fresh arp start: fire the first step at this note's position in the block
   if (mOutputMode == kOutArp && mArp.GetActiveKeyCount() == 0 && mActiveNote < 0)
   {
@@ -383,6 +429,176 @@ void Markov::HandleKeyOff(int note, int sampleOffset)
   }
 }
 
+void Markov::CollectPhraseNote(int note, int sampleOffset)
+{
+  const double sr = GetSampleRate();
+  const int64_t now = mClock + sampleOffset;
+
+  if (mLastNoteOnClock >= 0)
+  {
+    const double gap = static_cast<double>(now - mLastNoteOnClock) / sr;
+    if (gap < kChordWindowSec)
+    {
+      return; // part of the same chord gesture: only the first note counts
+    }
+    if (gap > kPhraseTimeoutSec)
+    {
+      mPhraseCount = 0; // long silence: new phrase
+    }
+  }
+  mLastNoteOnClock = now;
+
+  const int degree = mChord.PhraseDegree(note);
+  if (degree < 0)
+  {
+    return; // off-scale note that the policy doesn't snap
+  }
+
+  if (mPhraseCount == 0)
+  {
+    mPhraseTonicNote = note - mChord.DegreeSemitones(degree);
+  }
+  if (mPhraseCount == 3)
+  {
+    // Keep the last three notes
+    mPhrase[0] = mPhrase[1];
+    mPhrase[1] = mPhrase[2];
+    mPhraseCount = 2;
+  }
+  mPhrase[mPhraseCount++] = degree;
+
+  // New phrase content: same seed gives the same proposals; recent proposals are forgotten
+  mProg.Reseed(static_cast<uint32_t>(GetParam(kSeed)->Int()), mPhrase.data(), mPhraseCount);
+
+  if (mPhraseCount >= 2)
+  {
+    // Short pause (counted from the last key release) in case a third note follows;
+    // with three notes there is nothing more to wait for, so the pause is short.
+    const double pause = GetParam(kPropPause)->Value();
+    mPropWaitTarget = ((mPhraseCount >= 3) ? std::min(pause, 0.25) : pause) * sr;
+    mPropCountdown = mPropWaitTarget;
+    mPropState = kPropWaiting;
+  }
+}
+
+void Markov::ReleaseProposalChord(int sampleOffset)
+{
+  for (int i = 0; i < mPropChord.count; ++i)
+  {
+    ReleaseNote(mPropChord.notes[i], sampleOffset);
+  }
+  mPropChord.count = 0;
+}
+
+void Markov::StopProposal(int sampleOffset)
+{
+  ReleaseProposalChord(sampleOffset);
+  mPropState = kPropIdle;
+}
+
+void Markov::PlayProposalChord(const prog::ProgChord& pc, int sampleOffset)
+{
+  ChordEngine::Chord chord;
+  const bool ok = (pc.degree >= 0)
+    ? mChord.BuildDegree(pc.degree, mPhraseTonicNote, chord, &mLeadChord)
+    : mChord.BuildChromatic(pc.rootSemis, pc.quality, mPhraseTonicNote, chord, &mLeadChord);
+
+  mPropChord.count = 0;
+  if (!ok)
+  {
+    return;
+  }
+
+  // Arp output: make sure the step clock fires right away when the pool was empty
+  if (mOutputMode == kOutArp && mArp.GetActiveKeyCount() == 0 && mActiveNote < 0)
+  {
+    mSamplesUntilStep = static_cast<double>(std::max(0, sampleOffset));
+  }
+
+  mPropChord = chord;
+  for (int i = 0; i < chord.count; ++i)
+  {
+    AcquireNote(chord.notes[i], mLastVelocity, sampleOffset);
+  }
+}
+
+void Markov::StartProposal(int sampleOffset)
+{
+  prog::Engine::Context ctx;
+  ctx.scale = GetParam(kChordScale)->Int();
+  ctx.tag = GetParam(kMood)->Int();
+  ctx.temperature = GetParam(kCreativity)->Value();
+  ctx.genLength = GetParam(kPropLength)->Int();
+
+  if (!mProg.Propose(mPhrase.data(), mPhraseCount, ctx, mProposal) || mProposal.length <= 0)
+  {
+    mPropState = kPropIdle;
+    return;
+  }
+
+  mPropIndex = 0;
+  mPropState = kPropPlaying;
+  PlayProposalChord(mProposal.chords[0], sampleOffset);
+}
+
+void Markov::AdvanceProposal(int sampleOffset, double chordSamples)
+{
+  ReleaseProposalChord(sampleOffset);
+  mPropIndex = (mPropIndex + 1) % std::max(1, mProposal.length); // the audition loops
+  PlayProposalChord(mProposal.chords[mPropIndex], sampleOffset);
+  mPropCountdown = chordSamples;
+}
+
+void Markov::TickProposal(int nFrames)
+{
+  if (mPropState == kPropIdle)
+  {
+    return;
+  }
+  if (!GetParam(kPropEnable)->Bool())
+  {
+    StopProposal(0);
+    return;
+  }
+
+  const double chordSamples = std::max(1.0, GetParam(kPropChordSec)->Value() * GetSampleRate());
+
+  int pos = 0;
+  while (pos < nFrames && mPropState != kPropIdle)
+  {
+    const int remaining = nFrames - pos;
+
+    if (mPropState == kPropWaiting)
+    {
+      if (mKeysDown > 0)
+      {
+        mPropCountdown = mPropWaitTarget; // the pause counts from the last key release
+        return;
+      }
+      if (mPropCountdown > remaining)
+      {
+        mPropCountdown -= remaining;
+        return;
+      }
+      const double used = std::ceil(mPropCountdown);
+      pos += static_cast<int>(used);
+      StartProposal(std::min(pos, nFrames - 1));
+      mPropCountdown = chordSamples - (used - mPropCountdown); // carry the fractional overshoot
+    }
+    else
+    {
+      if (mPropCountdown > remaining)
+      {
+        mPropCountdown -= remaining;
+        return;
+      }
+      const double used = std::ceil(mPropCountdown);
+      pos += static_cast<int>(used);
+      AdvanceProposal(std::min(pos, nFrames - 1), chordSamples - (used - mPropCountdown));
+    }
+  }
+}
+
 void Markov::ProcessMidiMsg(const IMidiMsg& msg)
 {
   FlushIfPending();
@@ -417,6 +633,24 @@ void Markov::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   FlushIfPending();
   SyncChordParams();
   ApplyOutputMode(GetParam(kOutputMode)->Int());
+
+  // Block start time for the next ProcessMidiMsg calls (see CollectPhraseNote)
+  mClock += nFrames;
+
+  // Reject: any toggle of the Reject switch asks for another proposal
+  const bool reject = GetParam(kReject)->Bool();
+  if (reject != mLastReject)
+  {
+    mLastReject = reject;
+    if (mPropState == kPropPlaying && GetParam(kPropEnable)->Bool())
+    {
+      StopProposal(0);
+      StartProposal(0);
+      mPropCountdown = std::max(1.0, GetParam(kPropChordSec)->Value() * sr);
+    }
+  }
+
+  TickProposal(nFrames);
 
   // Pass audio straight through
   for (int s = 0; s < nFrames; ++s)

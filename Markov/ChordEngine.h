@@ -57,12 +57,71 @@ public:
     // leadState (optional) holds the previous chord's closed voicing. It is read when voice leading is
     // on and updated on every call, so the caller owns it and can clear it (count = 0) to start fresh.
     bool Build(int inputNote, Chord& out, Chord* leadState = nullptr) const {
+        return BuildWithSource(mSource, inputNote, out, leadState);
+    }
+
+    // Diatonic chord on a scale degree (0..6), whatever the Source setting is.
+    // tonicNote is the MIDI note of the tonic that anchors the register.
+    bool BuildDegree(int degree, int tonicNote, Chord& out, Chord* leadState = nullptr) const {
+        out.count = 0;
+        if (degree < 0 || degree > 6) {
+            return false;
+        }
+        const int root = tonicNote + kScaleTable[static_cast<int>(mScale)][degree];
+        return BuildWithSource(Source::Scale, root, out, leadState);
+    }
+
+    // Borrowed chord: fixed quality on a root given in semitones above the tonic (e.g. bVI = 8, Maj)
+    bool BuildChromatic(int rootSemis, int quality, int tonicNote, Chord& out, Chord* leadState = nullptr) const {
+        out.count = 0;
+        const int root = tonicNote + rootSemis;
+        if (root < 0 || root > 127) {
+            return false;
+        }
+        const IntervalSet& set = kQualityTable[std::clamp(quality, 0, kNumQualitiesInt - 1)];
+        for (int i = 0; i < set.count; ++i) {
+            Push(out, root + set.iv[i]);
+        }
+        if (out.count == 0) {
+            return false;
+        }
+        ApplyVoicing(out, leadState);
+        return out.count > 0;
+    }
+
+    // Degree of a played note for building a phrase: in-scale notes map directly, off-scale notes
+    // snap down when the policy is SnapDown, otherwise -1 (the note is not part of the phrase).
+    int PhraseDegree(int midiNote) const {
+        const int direct = DegreeForNote(midiNote);
+        if (direct >= 0) {
+            return direct;
+        }
+        if (mOffScale != OffScale::SnapDown) {
+            return -1;
+        }
+        const auto& sc = kScaleTable[static_cast<int>(mScale)];
+        const int rel = RelativePitchClass(midiNote);
+        int degree = 0;
+        for (int i = 0; i < 7; ++i) {
+            if (sc[i] <= rel) {
+                degree = i;
+            }
+        }
+        return degree;
+    }
+
+    // Semitones above the tonic of a scale degree in the current scale
+    int DegreeSemitones(int degree) const {
+        return kScaleTable[static_cast<int>(mScale)][std::clamp(degree, 0, 6)];
+    }
+
+    bool BuildWithSource(Source source, int inputNote, Chord& out, Chord* leadState) const {
         out.count = 0;
         if (inputNote < 0 || inputNote > 127) {
             return false;
         }
         bool applyVoicing = true;
-        if (mSource == Source::Fixed) {
+        if (source == Source::Fixed) {
             BuildFixed(inputNote, out);
         }
         else {
