@@ -17,6 +17,21 @@ Fermo::Fermo(const InstanceInfo& info)
   GetParam(kParamLFORateMode)->InitBool("LFO Sync", true);
   GetParam(kParamLFODepth)->InitPercentage("LFO Depth");
   GetParam(kParamMPE)->InitBool("MPE", false);
+
+  // FM engine. Coarse 0 means a ratio of 0.5. The index and the feedback are exponential: the values are percentages and the DSP squares them
+  GetParam(kParamAlgorithm)->InitDouble("Algorithm", 0., 0., fermo::kNumAlgorithms - 1, 0.01, "", IParam::kFlagsNone, "Operators");
+  GetParam(kParamOp1Coarse)->InitInt("Op1 Coarse", 1, 0, 16, "", IParam::kFlagsNone, "Operators");
+  GetParam(kParamOp1Fine)->InitDouble("Op1 Fine", 0., -100., 100., 0.1, "cents", IParam::kFlagsNone, "Operators");
+  GetParam(kParamOp2Coarse)->InitInt("Op2 Coarse", 2, 0, 16, "", IParam::kFlagsNone, "Operators");
+  GetParam(kParamOp2Fine)->InitDouble("Op2 Fine", 0., -100., 100., 0.1, "cents", IParam::kFlagsNone, "Operators");
+  GetParam(kParamIndex)->InitDouble("Index", 25., 0., 100., 0.1, "%", IParam::kFlagsNone, "Operators");
+  GetParam(kParamOp1Feedback)->InitDouble("Op1 Feedback", 0., 0., 100., 0.1, "%", IParam::kFlagsNone, "Operators");
+  GetParam(kParamOp2Feedback)->InitDouble("Op2 Feedback", 0., 0., 100., 0.1, "%", IParam::kFlagsNone, "Operators");
+  GetParam(kParamQuality)->InitEnum("Quality", 1, {"1x", "2x", "4x"}, IParam::kFlagsNone, "Operators"); // oversampling
+  GetParam(kParamModAttack)->InitDouble("Mod Attack", 1., 1., 1000., 0.1, "ms", IParam::kFlagsNone, "Mod ADSR", IParam::ShapePowCurve(3.));
+  GetParam(kParamModDecay)->InitDouble("Mod Decay", 300., 1., 1000., 0.1, "ms", IParam::kFlagsNone, "Mod ADSR", IParam::ShapePowCurve(3.));
+  GetParam(kParamModSustain)->InitDouble("Mod Sustain", 60., 0., 100., 1, "%", IParam::kFlagsNone, "Mod ADSR");
+  GetParam(kParamModRelease)->InitDouble("Mod Release", 200., 2., 1000., 0.1, "ms", IParam::kFlagsNone, "Mod ADSR", IParam::ShapePowCurve(3.));
     
 #if IPLUG_EDITOR // http://bit.ly/2S64BDd
   mMakeGraphicsFunc = [&]() {
@@ -35,7 +50,11 @@ Fermo::Fermo(const InstanceInfo& info)
 
 //    pGraphics->EnableLiveEdit(true);
     pGraphics->LoadFont("Roboto-Regular", ROBOTO_FN);
-    const IRECT b = pGraphics->GetBounds().GetPadded(-20.f);
+    // the FM panel is on top, everything else is laid out below it as it was before
+    constexpr float kSynthPanelHeight = 130.f; // PLUG_HEIGHT is 669 + kSynthPanelHeight + 10
+    const IRECT full = pGraphics->GetBounds().GetPadded(-20.f);
+    const IRECT synthPanel = full.GetFromTop(kSynthPanelHeight);
+    const IRECT b = full.GetReducedFromTop(kSynthPanelHeight + 10.f);
     const IRECT lfoPanel = b.GetFromLeft(300.f).GetFromTop(200.f);
     IRECT keyboardBounds = b.GetFromBottom(300);
     IRECT wheelsBounds = keyboardBounds.ReduceFromLeft(100.f).GetPadded(-10.f);
@@ -51,6 +70,12 @@ Fermo::Fermo(const InstanceInfo& info)
     pGraphics->AttachControl(new IVSliderControl(sliders.GetGridCell(1, 1, 4).GetMidHPadded(30.), kParamDecay, "Decay"));
     pGraphics->AttachControl(new IVSliderControl(sliders.GetGridCell(2, 1, 4).GetMidHPadded(30.), kParamSustain, "Sustain"));
     pGraphics->AttachControl(new IVSliderControl(sliders.GetGridCell(3, 1, 4).GetMidHPadded(30.), kParamRelease, "Release"));
+    // envelope of operator 2, under the amp envelope (which is the envelope of operator 1)
+    const IRECT modSliders = controls.GetGridCell(8, 2, 6).Union(controls.GetGridCell(9, 2, 6)).Union(controls.GetGridCell(10, 2, 6));
+    pGraphics->AttachControl(new IVSliderControl(modSliders.GetGridCell(0, 1, 4).GetMidHPadded(30.), kParamModAttack, "Mod Atk"));
+    pGraphics->AttachControl(new IVSliderControl(modSliders.GetGridCell(1, 1, 4).GetMidHPadded(30.), kParamModDecay, "Mod Dec"));
+    pGraphics->AttachControl(new IVSliderControl(modSliders.GetGridCell(2, 1, 4).GetMidHPadded(30.), kParamModSustain, "Mod Sus"));
+    pGraphics->AttachControl(new IVSliderControl(modSliders.GetGridCell(3, 1, 4).GetMidHPadded(30.), kParamModRelease, "Mod Rel"));
     pGraphics->AttachControl(new IVLEDMeterControl<2>(controls.GetFromRight(100).GetPadded(-30)), kCtrlTagMeter);
     
     pGraphics->AttachControl(new IVKnobControl(lfoPanel.GetGridCell(0, 0, 2, 3).GetCentredInside(60), kParamLFORateHz, "Rate"), kNoTag, "LFO")->Hide(true);
@@ -61,6 +86,23 @@ Fermo::Fermo(const InstanceInfo& info)
     pGraphics->AttachControl(new IVDisplayControl(lfoPanel.GetGridCell(1, 1, 2, 3).Union(lfoPanel.GetGridCell(1, 2, 2, 3)), "", DEFAULT_STYLE, EDirection::Horizontal, 0.f, 1.f, 0.f, 1024), kCtrlTagLFOVis, "LFO");
     
     pGraphics->AttachControl(new IVGroupControl("LFO", "LFO", 10.f, 20.f, 10.f, 10.f));
+
+    // FM panel: nine knobs in three groups
+    auto synthKnob = [&](int col, int paramIdx, const char* label, const char* group) {
+      return pGraphics->AttachControl(new IVKnobControl(synthPanel.GetGridCell(0, col, 1, 9).GetCentredInside(80.f), paramIdx, label), kNoTag, group);
+    };
+    synthKnob(0, kParamAlgorithm, "Algorithm", "Global");
+    synthKnob(1, kParamIndex, "Index", "Global");
+    synthKnob(2, kParamQuality, "Quality", "Global")->DisablePrompt(false);
+    synthKnob(3, kParamOp1Coarse, "Coarse", "Op 1");
+    synthKnob(4, kParamOp1Fine, "Fine", "Op 1");
+    synthKnob(5, kParamOp1Feedback, "Feedback", "Op 1");
+    synthKnob(6, kParamOp2Coarse, "Coarse", "Op 2");
+    synthKnob(7, kParamOp2Fine, "Fine", "Op 2");
+    synthKnob(8, kParamOp2Feedback, "Feedback", "Op 2");
+    pGraphics->AttachControl(new IVGroupControl("Global", "Global", 10.f, 20.f, 10.f, 10.f));
+    pGraphics->AttachControl(new IVGroupControl("Operator 1", "Op 1", 10.f, 20.f, 10.f, 10.f));
+    pGraphics->AttachControl(new IVGroupControl("Operator 2", "Op 2", 10.f, 20.f, 10.f, 10.f));
 
     // The synth is also put in MPE mode, and taken out of it, by an MPE Configuration Message. The display shows the mode it is
     // really in, and OnIdle() makes the parameter follow it
@@ -74,7 +116,7 @@ Fermo::Fermo(const InstanceInfo& info)
       [pGraphics](IControl* pCaller) {
         static bool hide = false;
         pGraphics->GetControlWithTag(kCtrlTagKeyboard)->Hide(hide = !hide);
-        pGraphics->Resize(PLUG_WIDTH, hide ? PLUG_HEIGHT / 2 : PLUG_HEIGHT, pGraphics->GetDrawScale());
+        pGraphics->Resize(PLUG_WIDTH, hide ? PLUG_HEIGHT - 335 : PLUG_HEIGHT, pGraphics->GetDrawScale());
     });
 #endif
     

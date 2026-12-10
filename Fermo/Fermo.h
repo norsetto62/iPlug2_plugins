@@ -2,6 +2,7 @@
 
 #include "IPlug_include_in_plug_hdr.h"
 #include "IControls.h"
+#include "FermoPM.h"
 
 const int kNumPresets = 1;
 
@@ -19,6 +20,21 @@ enum EParams
   kParamLFORateMode,
   kParamLFODepth,
   kParamMPE,
+  // FM engine
+  kParamAlgorithm,
+  kParamOp1Coarse,
+  kParamOp1Fine,
+  kParamOp2Coarse,
+  kParamOp2Fine,
+  kParamIndex,
+  kParamOp1Feedback,
+  kParamOp2Feedback,
+  kParamQuality,
+  // envelope of operator 2 (operator 1 uses the amp envelope above)
+  kParamModAttack,
+  kParamModDecay,
+  kParamModSustain,
+  kParamModRelease,
   kNumParams
 };
 

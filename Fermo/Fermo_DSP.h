@@ -5,6 +5,7 @@
 #include "ADSREnvelope.h"
 #include "Smoothers.h"
 #include "LFO.h"
+#include "FermoPM.h"
 
 #include <algorithm>
 #include <atomic>
@@ -16,6 +17,7 @@ enum EModulations
 {
   kModGainSmoother = 0,
   kModSustainSmoother,
+  kModModSustainSmoother, // sustain of the envelope of operator 2
   kModLFO,
   kNumModulations,
 };
@@ -28,8 +30,10 @@ public:
   class Voice : public SynthVoice
   {
   public:
-    Voice()
-    : mAMPEnv("gain", [&](){ mOSC.Reset(); mTimbreOSC.Reset(); }) // capture ok on RT thread?
+    Voice(const fermo::PMParams* pParams)
+    : mAMPEnv("gain", [&](){ mPM.ResetPhases(); }) // called when a retriggered envelope is at zero. Capture ok on RT thread?
+    , mModEnv("mod")
+    , mParams(pParams)
     {
 //      DBGMSG("new Voice: %i control inputs.\n", static_cast<int>(mInputs.size()));
     }
@@ -41,18 +45,25 @@ public:
 
     void Trigger(double level, bool isRetrigger) override
     {
-      mOSC.Reset();
-      mTimbreOSC.Reset();
-      
       if(isRetrigger)
+      {
+        // the phases are reset by the amp envelope when it is at zero, so a retrigger does not click
         mAMPEnv.Retrigger(level);
+        mModEnv.Retrigger(level);
+      }
       else
+      {
+        mPM.SetParams(*mParams, true); // start from the current values, not from where the last note left them
+        mPM.Reset();
         mAMPEnv.Start(level);
+        mModEnv.Start(level); // velocity opens up the modulation
+      }
     }
     
     void Release() override
     {
       mAMPEnv.Release();
+      mModEnv.Release();
     }
 
     void ProcessSamplesAccumulating(T** inputs, T** outputs, int nInputs, int nOutputs, int startIdx, int nFrames) override
@@ -67,17 +78,22 @@ public:
       mInputs[kVoiceControlPressure].Write(mPressureBuffer.Get(), startIdx, nFrames);
       
       // convert from "1v/oct" pitch space to frequency in Hertz
-      double osc1Freq = 440. * pow(2., pitch + pitchBend + inputs[kModLFO][0]);
+      double noteFreq = 440. * pow(2., pitch + pitchBend + inputs[kModLFO][0]);
+      
+      // the engine glides to the values of the parameters
+      mPM.SetParams(*mParams);
       
       // make sound output for each output channel
       for(auto i = startIdx; i < startIdx + nFrames; i++)
       {
         // The three dimensions of an MPE note each do one thing that is easy to hear, and to measure:
-        // pitch bend moves the oscillator, timbre (CC74) fades in a third harmonic, and pressure
-        // (channel aftertouch) raises the level, by 6dB at full pressure.
-        const T timbre = mTimbreBuffer.Get()[i] * kTimbreHarmonicGain;
+        // pitch bend moves the pitch, timbre (CC74) adds to the modulation index, which makes the note brighter,
+        // and pressure (channel aftertouch) raises the level, by 6dB at full pressure.
+        const T timbre = mTimbreBuffer.Get()[i] * kTimbreIndexRadians;
         const T pressure = 1. + mPressureBuffer.Get()[i];
-        outputs[0][i] += (mOSC.Process(osc1Freq) + mTimbreOSC.Process(osc1Freq * kTimbreHarmonic) * timbre) * mAMPEnv.Process(inputs[kModSustainSmoother][i]) * pressure * mGain;
+        const T ampEnv = mAMPEnv.Process(inputs[kModSustainSmoother][i]); // the level of operator 1
+        const T modEnv = mModEnv.Process(inputs[kModModSustainSmoother][i]); // the level of operator 2
+        outputs[0][i] += static_cast<T>(mPM.Tick(noteFreq, {ampEnv, modEnv}, timbre)) * pressure * mGain;
         outputs[1][i] = outputs[0][i];
       }
     }
@@ -96,10 +112,10 @@ public:
 
     void SetSampleRateAndBlockSize(double sampleRate, int blockSize) override
     {
-      mOSC.SetSampleRate(sampleRate);
+      mPM.SetSampleRate(sampleRate);
       mAMPEnv.SetSampleRate(sampleRate);
+      mModEnv.SetSampleRate(sampleRate);
       
-      mTimbreOSC.SetSampleRate(sampleRate);
       mTimbreBuffer.Resize(blockSize);
       mPressureBuffer.Resize(blockSize);
     }
@@ -116,14 +132,14 @@ public:
     }
 
   public:
-    static constexpr double kTimbreHarmonic = 3.; // the harmonic that timbre fades in
-    static constexpr double kTimbreHarmonicGain = 0.5; // its level, relative to the fundamental, at full timbre
+    static constexpr double kTimbreIndexRadians = 4.; // what full timbre adds to the modulation index
 
-    FastSinOscillator<T> mOSC;
-    FastSinOscillator<T> mTimbreOSC;
-    ADSREnvelope<T> mAMPEnv;
+    fermo::PMEngine mPM;
+    ADSREnvelope<T> mAMPEnv; // the level of operator 1
+    ADSREnvelope<T> mModEnv; // the level of operator 2: its depth as a modulator, and its level in the parallel and cross algorithms
 
   private:
+    const fermo::PMParams* mParams; // owned by FermoDSP, shared by all voices
     WDL_TypedBuf<float> mTimbreBuffer;
     WDL_TypedBuf<float> mPressureBuffer;
   };
@@ -139,13 +155,13 @@ public:
     for (auto i = 0; i < nVoices; i++)
     {
       // add a voice to Zone 0.
-      mSynth.AddVoice(new Voice(), 0);
+      mSynth.AddVoice(new Voice(&mFM), 0);
     }
 
     for (auto i = 0; i < nUpperZoneVoices; i++)
     {
       // add a voice to Zone 1. A note is only played by the voices in its zone.
-      mSynth.AddVoice(new Voice(), 1);
+      mSynth.AddVoice(new Voice(&mFM), 1);
     }
 
     // some MidiSynth API examples:
@@ -237,6 +253,47 @@ public:
         });
         break;
       }
+      case kParamAlgorithm:
+        mFM.algorithm = value;
+        break;
+      case kParamOp1Coarse:
+      case kParamOp1Fine:
+      case kParamOp2Coarse:
+      case kParamOp2Fine:
+      {
+        const int op = (paramIdx == kParamOp1Coarse || paramIdx == kParamOp1Fine) ? 0 : 1;
+
+        if (paramIdx == kParamOp1Coarse || paramIdx == kParamOp2Coarse)
+          mCoarse[op] = static_cast<int>(std::lround(value));
+        else
+          mFineCents[op] = value;
+
+        mFM.ratio[op] = fermo::PMParams::MakeRatio(mCoarse[op], mFineCents[op]);
+        break;
+      }
+      case kParamIndex:
+        mFM.index = kMaxIndexRadians * (value / 100.) * (value / 100.);
+        break;
+      case kParamOp1Feedback:
+      case kParamOp2Feedback:
+        mFM.feedback[paramIdx == kParamOp1Feedback ? 0 : 1] = kMaxFeedbackCycles * (value / 100.) * (value / 100.);
+        break;
+      case kParamQuality:
+        mFM.oversample = 1 << static_cast<int>(value); // 1x, 2x, 4x
+        break;
+      case kParamModSustain:
+        mParamsToSmooth[kModModSustainSmoother] = (T) value / 100.;
+        break;
+      case kParamModAttack:
+      case kParamModDecay:
+      case kParamModRelease:
+      {
+        EEnvStage stage = static_cast<EEnvStage>(EEnvStage::kAttack + (paramIdx - kParamModAttack));
+        mSynth.ForEachVoice([stage, value](SynthVoice& voice) {
+          dynamic_cast<FermoDSP::Voice&>(voice).mModEnv.SetStageTime(stage, value);
+        });
+        break;
+      }
       case kParamMPE:
         // The synth also enters and leaves MPE mode by itself, when it gets an MPE Configuration Message (RPN 6)
         mMPERequest = value > 0.5 ? kMPEOn : kMPEOff;
@@ -266,10 +323,15 @@ public:
   WDL_TypedBuf<T> mModulationsData; // Sample data for global modulations (e.g. smoothed sustain)
   WDL_PtrList<T> mModulations; // Ptrlist for global modulations
   LogParamSmooth<T, kNumModulations> mParamSmoother;
-  sample mParamsToSmooth[kNumModulations];
+  sample mParamsToSmooth[kNumModulations] = {};
   LFO<T> mLFO;
+  fermo::PMParams mFM; // the FM parameters, read by every voice
 
 private:
+  static constexpr double kMaxIndexRadians = 16.; // modulation index at 100%
+  static constexpr double kMaxFeedbackCycles = 1.; // feedback, in cycles of phase, at 100%
+  int mCoarse[fermo::kNumOps] = {1, 2};
+  double mFineCents[fermo::kNumOps] = {0., 0.};
   enum EMPERequest { kMPENoRequest = -1, kMPEOff, kMPEOn };
   std::atomic<int> mMPERequest {kMPENoRequest};
 };
